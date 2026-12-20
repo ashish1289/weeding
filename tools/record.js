@@ -83,10 +83,15 @@ const SHIM=`(()=>{
   await b.close();
   const secs=frames/FPS,tapAt=tapFrame/FPS;
   console.log(`captured ${frames} frames = ${secs.toFixed(2)} s; box tapped at ${tapAt.toFixed(2)} s; ${((Date.now()-t0)/1000).toFixed(0)} s wall time`);
-  const wav=OUT.replace(/\.mp4$/,'')+'.music.wav';writeMusic(wav,secs,tapAt);
-  execFileSync(ffmpeg,['-y','-loglevel','error','-i',tmpV,'-i',wav,'-vf',`fade=t=in:st=0:d=0.6:color=0xefe9df,fade=t=out:st=${(secs-1.4).toFixed(2)}:d=1.4:color=0xf5f1ea`,'-c:v','libx264','-preset','slow','-crf','17','-profile:v','high','-pix_fmt','yuv420p',
-    '-af',`afade=t=out:st=${(secs-2.5).toFixed(2)}:d=2.5`,'-c:a','aac','-b:a','192k','-shortest','-movflags','+faststart',OUT],{stdio:'inherit'});
-  fs.unlinkSync(tmpV);fs.unlinkSync(wav);
+  // SONG=<audio file> [SONG_START=<seconds into the song>] uses a real song; otherwise the synthesised demo music
+  const SONG=process.env.SONG,SS=+process.env.SONG_START||0;
+  const wav=OUT.replace(/\.mp4$/,'')+'.music.wav';if(!SONG)writeMusic(wav,secs,tapAt);
+  const ms=Math.round((tapAt+.15)*1000);
+  const ain=SONG?['-ss',String(SS),'-i',SONG]:['-i',wav];
+  const af=SONG?`adelay=${ms}|${ms},afade=t=in:st=${(tapAt+.15).toFixed(2)}:d=2.5,apad,afade=t=out:st=${(secs-3).toFixed(2)}:d=3`:`afade=t=out:st=${(secs-2.5).toFixed(2)}:d=2.5`;
+  execFileSync(ffmpeg,['-y','-loglevel','error','-i',tmpV,...ain,'-vf',`fade=t=in:st=0:d=0.6:color=0xefe9df,fade=t=out:st=${(secs-1.4).toFixed(2)}:d=1.4:color=0xf5f1ea`,'-c:v','libx264','-preset','slow','-crf','17','-profile:v','high','-pix_fmt','yuv420p',
+    '-af',af,'-t',secs.toFixed(3),'-c:a','aac','-b:a','192k','-shortest','-movflags','+faststart',OUT],{stdio:'inherit'});
+  fs.unlinkSync(tmpV);if(!SONG)fs.unlinkSync(wav);
   console.log('wrote',OUT);
 })().catch(e=>{console.error(e);process.exit(1)});
 

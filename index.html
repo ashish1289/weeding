@@ -476,7 +476,7 @@ const D={
   start:'2027-02-13T19:30:00+05:30', end:'2027-02-13T23:30:00+05:30',
   venue:'Rajmahal Gardens, Lake Pichola, Udaipur',
   maps:'https://www.google.com/maps/search/?api=1&query=Lake+Pichola+Udaipur',
-  music:'',   /* your MP3: a file name next to this page, or a data:audio/mpeg;base64,... URI. Empty = demo melody */
+  music:'aaj-se-teri.mp3',   /* your MP3: a file name next to this page, or a data:audio/mpeg;base64,... URI. Empty = demo melody */
   events:[
     {n:'Haldi',d:'Thursday, 11 February 2027',t:'10:00 am',p:'Poolside Lawn, Rajmahal Gardens',dc:'Wear yellow',c:['#f2c230','#f7dd76'],s:'haldi',i:'mari'},
     {n:'Mehendi',d:'Thursday, 11 February 2027',t:'4:00 pm',p:'Bagh Courtyard, Rajmahal Gardens',dc:'Wear green',c:['#3f8f4e','#9cc78a'],s:'mehendi',i:'hand'},
@@ -643,6 +643,9 @@ const PHR=[4,-1,5,4,3,-1,2,-1,3,4,3,2,0,-1,-1,-1,2,3,4,-1,5,-1,6,5,4,-1,3,-1,2,-
 const TANP=[98,130.81,130.81,65.41];
 function startMusic(){
   if(window.__vt){M.on=true;$('#mus').classList.remove('off');return} // silent while the video recorder drives the page
+  if(M.el){ /* the song plays as a plain audio element (works from file:// and https), faded in over 3 s */
+    const el=M.el;el.volume=0;el.play().catch(()=>{});let k=0;const iv=setInterval(()=>{k++;try{el.volume=Math.min(.9,k*.03)}catch(_){}if(k>=30)clearInterval(iv)},100);
+    M.on=true;$('#mus').classList.remove('off');return}
   const AC=window.AudioContext||window.webkitAudioContext;
   try{
     if(!AC)throw 0;
@@ -672,7 +675,7 @@ function toggleMusic(){
   if(M.ctx)M.on?M.ctx.resume():M.ctx.suspend();
   if(M.el)M.on?M.el.play().catch(()=>{}):M.el.pause();
 }
-document.addEventListener('visibilitychange',()=>{if(!M.ctx)return;if(document.hidden){M.ctx.suspend();M.el&&M.el.pause()}else if(M.on){M.ctx.resume();M.el&&M.el.play().catch(()=>{})}});
+document.addEventListener('visibilitychange',()=>{if(!M.ctx&&!M.el)return;if(document.hidden){M.ctx&&M.ctx.suspend();M.el&&M.el.pause()}else if(M.on){M.ctx&&M.ctx.resume();M.el&&M.el.play().catch(()=>{})}});
 
 /* ================= boot: preload everything behind the loader ================= */
 const A={};
